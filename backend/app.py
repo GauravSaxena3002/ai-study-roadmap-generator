@@ -13,7 +13,7 @@ load_dotenv()
 
 
 def create_app():
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder="dist", static_url_path="")
 
     env = os.getenv("FLASK_ENV", "production")
     app.config.from_object(get_config(env))
@@ -257,7 +257,15 @@ def create_app():
         except Exception as e:
             db.session.rollback()
             return jsonify({"error": str(e)}), 500
+    from flask import send_from_directory
 
+    @app.route("/", defaults={"path": ""})
+    @app.route("/<path:path>")
+    def serve_frontend(path):
+    	if path != "" and os.path.exists(os.path.join(app.static_folder, path)):
+        	return send_from_directory(app.static_folder, path)
+    	else:
+        	return send_from_directory(app.static_folder, "index.html")
     return app
 
 
